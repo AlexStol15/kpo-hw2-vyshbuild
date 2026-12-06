@@ -1,0 +1,41 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      StorageUrl: http://storage:8080
+      AnalysisUrl: http://analysis:8080
+      HttpTimeoutSeconds: "10"
+    depends_on:
+      - storage
+      - analysis
+
+  storage:
+    build:
+      context: .
+      dockerfile: Storage/Dockerfile
+    environment:
+      DataPath: /data
+    volumes:
+      - storage-data:/data
+
+  analysis:
+    build:
+      context: .
+      dockerfile: Analysis/Dockerfile
+    environment:
+      StorageUrl: http://storage:8080
+      DataPath: /data
+      HttpTimeoutSeconds: "10"
+    volumes:
+      - analysis-data:/data
+    depends_on:
+      - storage
+
+volumes:
+  storage-data:
+  analysis-data:
+
