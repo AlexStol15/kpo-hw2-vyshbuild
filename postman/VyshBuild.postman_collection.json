@@ -1,0 +1,221 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "description": "Synchronous ZIP submission, analysis, and reports through Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "hw3"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Upload a valid C# project ZIP",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Alex Student",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": null
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/submissions",
+        "description": "Select valid.zip containing a .csproj and a .cs file. Stores submissionId for the individual report request."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Submission returns HTTP 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const report = pm.response.json();",
+              "    pm.test(\"Expected analysis result\", function () {",
+              "        pm.expect(report.success).to.eql(true);",
+              "        pm.expect(report.status).to.eql(\"Passed\");",
+              "        pm.expect(report.details).to.be.an(\"array\").that.is.not.empty;",
+              "    });",
+              "    pm.collectionVariables.set(\"submissionId\", report.submissionId);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upload a ZIP missing .csproj",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Alex Student",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": null
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/submissions",
+        "description": "Select missing-project.zip containing a .cs file and no .csproj file."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Submission returns HTTP 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const report = pm.response.json();",
+              "    pm.test(\"Expected analysis result\", function () {",
+              "        pm.expect(report.success).to.eql(false);",
+              "        pm.expect(report.status).to.eql(\"Failed\");",
+              "        pm.expect(report.details).to.be.an(\"array\").that.is.not.empty;",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upload an invalid ZIP",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Alex Student",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": null
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/submissions",
+        "description": "Select invalid.zip containing plain text instead of ZIP data. This is a completed Failed analysis."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Submission returns HTTP 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const report = pm.response.json();",
+              "    pm.test(\"Expected analysis result\", function () {",
+              "        pm.expect(report.success).to.eql(false);",
+              "        pm.expect(report.status).to.eql(\"Failed\");",
+              "        pm.expect(report.details).to.be.an(\"array\").that.is.not.empty;",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get an individual submission report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/submissions/{{submissionId}}/report",
+        "description": "Run the valid upload first to fill submissionId automatically."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Report is available\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().submissionId).to.eql(pm.collectionVariables.get(\"submissionId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get assignment reports and summary",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/assignments/{{assignmentId}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Summary matches its reports\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const result = pm.response.json();",
+              "    pm.expect(result.summary.total).to.eql(result.reports.length);",
+              "    pm.expect(result.summary.successful + result.summary.failed).to.eql(result.summary.total);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
